@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "project": "tangredtea/open-saas",
+  "project": "tangredtea-labs/open-saas",
   "toolkitVersion": "1.0.1",
   "sourceDirectory": ".",
   "schedule": "weekly",

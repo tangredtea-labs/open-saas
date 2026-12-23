@@ -4,7 +4,7 @@
  const emailAuthMethod: EmailAuthConfig = {
    fromField: {
      name: "Open SaaS App",
--    email: "me@example.com",
+-    email: process.env.APP_EMAIL_FROM || "me@example.com",
 +    email: "noreply@mg.wasp.sh",
    },
    emailVerification: {
@@ -12,7 +12,7 @@
 @@ -43,25 +43,18 @@
    userSignupFields: getEmailUserFields,
  };
- 
+
 -// Plug the following authentication methods in the `authConfig` below to enable them.
  // Do note that `email` and `usernameAndPassword` are mutually exclusive.
  // @ts-expect-error Demo purposes

@@ -3,7 +3,7 @@
 @@ -9,13 +9,15 @@
  import { Feature } from "./Features";
  import { SectionTitle } from "./SectionTitle";
- 
+
 -export interface GridFeature extends Omit<Feature, "icon"> {
 +export interface GridFeature extends Omit<Feature, "icon" | "name"> {
 +  name?: string;
@@ -15,7 +15,7 @@
    fullWidthIcon?: boolean;
 +  highlight?: boolean;
  }
- 
+
  interface FeaturesGridProps {
 @@ -59,7 +61,8 @@
    direction = "col",
@@ -30,7 +30,7 @@
 @@ -77,60 +80,98 @@
      "col-reverse": "flex-col-reverse",
    };
- 
+
 +  const mobileOrderClass = highlight ? "order-last md:order-none" : "";
 +
    const gridFeatureCard = (

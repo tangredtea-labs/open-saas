@@ -19,7 +19,7 @@
 +import logo from "../client/static/logo.svg";
 +import { BlogUrl, DocsUrl, GithubUrl, WaspUrl } from "../shared/common";
 +import { GridFeature } from "./components/FeaturesGrid";
- 
+
  export const features: GridFeature[] = [
    {
 -    name: "Cool Feature 1",

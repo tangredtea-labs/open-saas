@@ -53,19 +53,15 @@ You also get access to Wasp's diverse, helpful community if you get stuck or nee
 
 ### Simple Instructions
 
-First, to install the latest version of [Wasp](https://wasp.sh/) on macOS, Linux, or Windows with WSL, run the following command:
+Use Node 26.15.1 (see `.nvmrc`). Copy this repository's `template/` directory or extract the release archive to get **this fork**, including its payment safeguards. Running an upstream starter generator would create a different template.
 
-```bash
-npm i -g @wasp.sh/wasp-cli
+```sh
+cd template/app
+npm install
+npm run wasp -- version
 ```
 
-Then, create a new SaaS app with the following command:
-
-```bash
-wasp new -t saas
-```
-
-This will create a **clean copy of the Open SaaS template** into a new directory, and you can start building your SaaS app right away!
+The app pins the published Wasp **0.27.0-rc.1** release candidate. Use the local CLI and the [setup and upgrade notes](template/app/README.md); do not install a moving CLI from main.
 
 ### Detailed Instructions
 
@@ -126,9 +122,9 @@ Open SaaS is a source template, so its release artifact is the reviewed
 
 ```sh
 make preflight
-make release-check VERSION=wasp-v0.18-template
-git tag wasp-v0.18-template
-git push origin wasp-v0.18-template
+make release-check VERSION=wasp-v0.27-template
+git tag wasp-v0.27-template
+git push origin wasp-v0.27-template
 ```
 
 The release workflow uploads `template.tar.gz` and its SHA-256 checksum.

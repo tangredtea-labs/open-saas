@@ -5,13 +5,13 @@
    type GetDownloadFileSignedURL,
  } from "wasp/server/operations";
 +import { checkIfUserHasReachedFileUploadLimit } from "./fileUploading";
- 
+
  import * as z from "zod";
  import { ensureArgsSchemaOrThrowHttpError } from "../server/validation";
 @@ -37,6 +38,14 @@
      throw new HttpError(401);
    }
- 
+
 +  const userFileLimitReached = await checkIfUserHasReachedFileUploadLimit({
 +    userId: context.user.id,
 +    prismaFileDelegate: context.entities.File,

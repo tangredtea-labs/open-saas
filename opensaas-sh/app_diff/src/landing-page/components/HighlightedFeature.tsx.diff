@@ -2,7 +2,7 @@
 +++ opensaas-sh/app/src/landing-page/components/HighlightedFeature.tsx
 @@ -1,11 +1,14 @@
  import { cn } from "../../client/utils";
- 
+
  interface FeatureProps {
 +  id?: string;
    name: string;
@@ -13,7 +13,7 @@
 +  className?: string;
 +  url?: string;
  }
- 
+
  /**
 @@ -13,11 +16,14 @@
   * Shows text description on one side, and whatever component you want to show on the other side to demonstrate the functionality.
@@ -31,7 +31,7 @@
    const tiltToClass: Record<Required<FeatureProps>["tilt"], string> = {
      left: "rotate-1",
 @@ -26,13 +32,16 @@
- 
+
    return (
      <div
 +      id={id}

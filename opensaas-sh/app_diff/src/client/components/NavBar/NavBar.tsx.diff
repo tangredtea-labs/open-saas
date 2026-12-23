@@ -14,7 +14,7 @@
  import { DarkModeSwitcher } from "../DarkModeSwitcher";
 +import { RepoInfo } from "../RepoInfo";
  import { Announcement } from "./Announcement";
- 
+
  export interface NavigationItem {
 @@ -51,7 +53,7 @@
        <header
@@ -42,7 +42,7 @@
 +                  Open SaaS
                  </span>
                </WaspRouterLink>
- 
+
 @@ -113,7 +115,12 @@
    return (
      <div className="hidden items-center justify-end gap-3 lg:flex lg:flex-1">

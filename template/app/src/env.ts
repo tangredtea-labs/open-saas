@@ -28,3 +28,9 @@ export const serverEnvValidationSchema = defineEnvValidationSchema(
     ...googleAnalyticsEnvSchema.shape,
   }),
 );
+
+// Same as above, but for the client-side env vars (prefixed with `REACT_APP_`).
+// Access the validated env vars with `import { env } from 'wasp/client'`.
+export const clientEnvValidationSchema = defineEnvValidationSchema(
+  z.object({}),
+);

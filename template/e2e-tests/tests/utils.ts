@@ -15,18 +15,17 @@ export const logUserIn = async ({ page, user }: { page: Page; user: User }) => {
   await page.fill('input[name="email"]', user.email);
   await page.fill('input[name="password"]', DEFAULT_PASSWORD);
 
-  const clickLogin = page.click('button:has-text("Log in")');
-
   await Promise.all([
-    page
-      .waitForResponse((response) => {
-        return response.url().includes("login") && response.status() === 200;
-      })
-      .catch((err) => console.error(err.message)),
-    clickLogin,
+    page.waitForResponse((response) => {
+      return response.url().includes("login") && response.status() === 200;
+    }),
+    page.click('button:has-text("Log in")'),
   ]);
 
   await page.waitForURL("**/demo-app");
+  await expect(
+    page.getByRole("heading", { name: "AI Day Scheduler" }),
+  ).toBeVisible();
 };
 
 export const signUserUp = async ({
@@ -52,15 +51,11 @@ export const signUserUp = async ({
   await page.fill('input[name="email"]', user.email);
   await page.fill('input[name="password"]', DEFAULT_PASSWORD);
 
-  const clickSignup = page.click('button:has-text("Sign up")');
-
   await Promise.all([
-    page
-      .waitForResponse((response) => {
-        return response.url().includes("signup") && response.status() === 200;
-      })
-      .catch((err) => console.error(err.message)),
-    clickSignup,
+    page.waitForResponse((response) => {
+      return response.url().includes("signup") && response.status() === 200;
+    }),
+    page.click('button:has-text("Sign up")'),
   ]);
 };
 
@@ -97,22 +92,35 @@ export const makeStripePayment = async ({
   await page.waitForURL("https://checkout.stripe.com/**", {
     waitUntil: "domcontentloaded",
   });
-  await page.fill('input[name="cardNumber"]', "4242424242424242");
-  await page
-    .getByPlaceholder("MM / YY")
-    .fill(`12${getNextYearLastTwoDigits()}`);
-  await page.getByPlaceholder("CVC").fill("123");
-  await page.getByPlaceholder("Full name on card").fill("Test User");
-  const countrySelect = page.getByLabel("Country or region");
-  await countrySelect.selectOption("Germany");
-  // This is a weird edge case where the `payBtn` assertion tests pass, but the button click still isn't registered.
-  // That's why we wait for stripe responses below to finish loading before clicking the button.
-  await page.waitForResponse(
-    (response) =>
-      response.url().includes("trusted-types-checker") &&
-      response.status() === 200,
+  // Stripe renders the whole payment form in an iframe.
+  const paymentForm = page.frameLocator(
+    'iframe[title="Secure embedded form frame"]',
   );
-  const payBtn = page.getByTestId("hosted-payment-submit-button");
+  const cardNumberInput = paymentForm.getByLabel("Card number");
+  // One-time payments offer several payment methods, so we pick the card first.
+  const cardPaymentMethodBtn = paymentForm.getByRole("button", {
+    name: "Card",
+    exact: true,
+  });
+  // The payment form loads separately from the checkout page, which can be slow.
+  await expect(cardNumberInput.or(cardPaymentMethodBtn)).toBeVisible({
+    timeout: 30_000,
+  });
+  if (await cardPaymentMethodBtn.isVisible()) {
+    await cardPaymentMethodBtn.click();
+  }
+
+  await cardNumberInput.fill("4242424242424242");
+  await paymentForm
+    .getByLabel("Expiration (MM/YY)")
+    .fill(`12${getNextYearLastTwoDigits()}`);
+  await paymentForm.getByLabel("Security code").fill("123");
+  await paymentForm.getByLabel("Name on card").fill("Test User");
+  await paymentForm
+    .locator('select[autocomplete="billing country"]')
+    .selectOption("Germany");
+
+  const payBtn = paymentForm.getByTestId("payment-form-submit-button");
   await expect(payBtn).toBeVisible();
   await expect(payBtn).toBeEnabled();
   await payBtn.click();

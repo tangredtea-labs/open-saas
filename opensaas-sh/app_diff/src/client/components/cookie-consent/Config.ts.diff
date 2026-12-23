@@ -3,7 +3,7 @@
 @@ -1,4 +1,5 @@
  import type { CookieConsentConfig } from "vanilla-cookieconsent";
 +import * as CookieConsent from "vanilla-cookieconsent";
- 
+
  declare global {
    interface Window {
 @@ -15,8 +16,9 @@
@@ -15,7 +15,7 @@
 +    // Bump the revision field when you add new services.
 +    // Keep this in sync with: opensaas-sh/blog/src/components/CookieConsentBanner.astro
 +    revision: 2,
- 
+
      // Default configuration for the cookie.
      cookie: {
 @@ -50,6 +52,12 @@
@@ -30,7 +30,7 @@
 +            },
            ],
          },
- 
+
 @@ -87,6 +95,28 @@
              },
              onReject: () => {},

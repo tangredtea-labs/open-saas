@@ -1,15 +1,20 @@
 --- template/app/src/server/emailSender.wasp.ts
 +++ opensaas-sh/app/src/server/emailSender.wasp.ts
-@@ -4,10 +4,10 @@
-   // NOTE: "Dummy" provider is just for local development purposes.
-   //   Make sure to check the server logs for the email confirmation url (it will not be sent to an address)!
-   //   Once you are ready for production, switch to e.g. "SendGrid" or "Mailgun" providers. Check out https://docs.opensaas.sh/guides/email-sending/ .
--  provider: "Dummy",
+@@ -1,11 +1,13 @@
+ import { type EmailSender } from "@wasp/spec";
+
+-// Only the public sender address belongs in the build. Wasp reads SMTP
+-// credentials at runtime; local development must not send real mail.
+ export const emailSender: EmailSender = {
+-  provider: process.env.NODE_ENV === "production" ? "SMTP" : "Dummy",
++  // NOTE: "Dummy" provider is just for local development purposes.
++  //   Make sure to check the server logs for the email confirmation url (it will not be sent to an address)!
++  //   Once you are ready for production, switch to e.g. "SendGrid" or "Mailgun" providers. Check out https://docs.opensaas.sh/guides/email-sending/ .
 +  provider: "Mailgun",
    defaultFrom: {
      name: "Open SaaS App",
-     // When using a real provider, e.g. SendGrid, you must use the same email address that you configured your account to send out emails with!
--    email: "me@example.com",
+-    email: process.env.APP_EMAIL_FROM || "me@example.com",
++    // When using a real provider, e.g. SendGrid, you must use the same email address that you configured your account to send out emails with!
 +    email: "noreply@mg.wasp.sh",
    },
  };

@@ -6,7 +6,7 @@ project=${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}
 source_root=${SECURITY_FLEET_SOURCE_DIR:-${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}}
 # Only the isolated checkout created for this exact run is disposable; reports stay outside it.
 if [[ -n "${GITHUB_RUN_ID:-}" && ! -L "$source_root" &&
-      "$source_root" == "$GITHUB_WORKSPACE/.security-fleet-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}" ]]; then
+  "$source_root" == "$GITHUB_WORKSPACE/.security-fleet-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}" ]]; then
   trap 'rm -rf -- "$source_root"' EXIT
 fi
 if [[ -n "${GITHUB_SHA:-}" ]]; then
@@ -16,17 +16,17 @@ if [[ -n "${GITHUB_SHA:-}" ]]; then
   }
 fi
 [[ "$project" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
-python3 - "$script_dir/project.json" "$project" <<'PY'
+python3 - "$script_dir/project.json" "$project" << 'PY'
 import json,sys
 assert json.load(open(sys.argv[1]))['project']==sys.argv[2], 'Project configuration mismatch'
 PY
 tool_root="${RUNNER_TOOL_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}}/security-fleet"
 root="$tool_root/${project//\//_}"
 install -d -m 700 "$root/reports" "$tool_root/cache"
-exec 9>"$root/scan.lock"
+exec 9> "$root/scan.lock"
 flock -w 1200 9
 # One owned DB per runner, locked across readers/updaters; not 21 duplicate databases.
-exec 8>"$tool_root/cache.lock"
+exec 8> "$tool_root/cache.lock"
 flock -w 1200 8
 trivy=$(bash "$script_dir/ensure-trivy.sh")
 output="$root/reports/${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:-1}-${GITHUB_JOB:-audit}-$(date -u +%Y%m%dT%H%M%S)-$$"
@@ -34,7 +34,7 @@ status=0
 python3 "$script_dir/scan.py" source "$source_root" --project "$project" \
   --output "$output" --cache "$tool_root/cache" --trivy "$trivy" || status=$?
 notify_status=0
-python3 - "$output" "$GITHUB_STEP_SUMMARY" "$root" "${SECURITY_FLEET_MODE:-release}" "$script_dir/project.json" "$source_root" <<'PY' || notify_status=$?
+python3 - "$output" "$GITHUB_STEP_SUMMARY" "$root" "${SECURITY_FLEET_MODE:-release}" "$script_dir/project.json" "$source_root" << 'PY' || notify_status=$?
 import base64, datetime as dt, gzip, json, os, sys
 from pathlib import Path
 p=Path(sys.argv[1]); result=json.loads((p/('summary.json' if (p/'summary.json').exists() else 'failure.json')).read_text())

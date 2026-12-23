@@ -13,7 +13,8 @@ import {
   createPolarCheckoutSession,
   ensurePolarCustomer,
 } from "./checkoutUtils";
-import { polarClient } from "./polarClient";
+import { polarApi } from "./polarApi";
+import { fetchPolarSubscriptionState } from "./subscriptionState";
 import { polarMiddlewareConfigFn, polarWebhook } from "./webhook";
 
 export const polarPaymentProcessor: PaymentProcessor = {
@@ -24,20 +25,27 @@ export const polarPaymentProcessor: PaymentProcessor = {
     paymentPlan,
     prismaUserDelegate,
   }: CreateCheckoutSessionArgs) => {
-    const customer = await ensurePolarCustomer(userId, userEmail);
-
-    await updateUserPaymentProcessorUserId(
-      { userId, paymentProcessorUserId: customer.id },
+    let customerId = await fetchUserPaymentProcessorUserId(
+      userId,
       prismaUserDelegate,
     );
+    if (!customerId) {
+      const customer = await ensurePolarCustomer(userId, userEmail);
+      customerId = customer.id;
+      await updateUserPaymentProcessorUserId(
+        { userId, paymentProcessorUserId: customerId },
+        prismaUserDelegate,
+      );
+    }
 
     const checkoutSession = await createPolarCheckoutSession({
       productId: getPaymentProcessorPlanId(paymentPlan),
-      customerId: customer.id,
+      customerId,
     });
 
     return {
       session: {
+        kind: "redirect",
         id: checkoutSession.id,
         url: checkoutSession.url,
       },
@@ -56,18 +64,19 @@ export const polarPaymentProcessor: PaymentProcessor = {
       return null;
     }
 
-    const customerSession = await polarClient.customerSessions.create({
+    const customerSession = await polarApi.customerSessions.create({
       customerId: paymentProcessorUserId,
     });
 
     return customerSession.customerPortalUrl;
   },
+  fetchSubscriptionState: fetchPolarSubscriptionState,
   webhook: polarWebhook,
   webhookMiddlewareConfigFn: polarMiddlewareConfigFn,
   fetchTotalRevenue: async () => {
     let totalRevenue = 0;
 
-    const result = await polarClient.orders.list({
+    const result = await polarApi.orders.list({
       limit: 100,
     });
 

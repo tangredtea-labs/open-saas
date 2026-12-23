@@ -92,7 +92,7 @@ recreate_diff_dir() {
       cp "${derivedFilepath}" "${DIFF_DIR}/${filepath}.copy"
       echo "Generated ${DIFF_DIR}/${filepath}.copy"
     else
-      diff -Nu --label "${baseFilepath}" --label "${derivedFilepath}" \
+      diff -Nu --suppress-blank-empty --label "${baseFilepath}" --label "${derivedFilepath}" \
         "${filepathToBeUsedAsBase}" "${derivedFilepath}" \
         > "${DIFF_DIR}/${filepath}.diff"
       echo "Generated ${DIFF_DIR}/${filepath}.diff"
@@ -120,7 +120,7 @@ recreate_derived_dir() {
   # Copy all the source files from the base dir over to the derived dir.
   while IFS= read -r filepath; do
     mkdir -p "${DERIVED_DIR}/$(dirname "${filepath}")"
-    cp "${BASE_DIR}/${filepath}" "${DERIVED_DIR}/${filepath}"
+    cp -P "${BASE_DIR}/${filepath}" "${DERIVED_DIR}/${filepath}"
   done <<< "${BASE_FILES}"
 
   # For each .diff file in diff dir, apply the patch to the corresponding base file in the derived dir.
@@ -171,7 +171,7 @@ recreate_derived_dir() {
       derived_dir_filepath="${DERIVED_DIR}/${filepath}"
 
       # Only delete if it exists and is a file
-      if [[ ! -f "$derived_dir_filepath" ]]; then
+      if [[ ! -f "$derived_dir_filepath" && ! -L "$derived_dir_filepath" ]]; then
         continue
       fi
 

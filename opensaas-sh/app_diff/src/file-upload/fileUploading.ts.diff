@@ -5,7 +5,7 @@
  import ky from "ky";
 +import type { User } from "wasp/entities";
  import { ALLOWED_FILE_TYPES, MAX_FILE_SIZE_BYTES } from "./validation";
- 
+
  type AllowedFileTypes = (typeof ALLOWED_FILE_TYPES)[number];
 @@ -55,3 +57,23 @@
  function isFileWithAllowedFileType(file: File): file is FileWithValidType {

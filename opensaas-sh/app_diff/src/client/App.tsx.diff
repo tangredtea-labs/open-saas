@@ -16,12 +16,12 @@
 -    );
 +    return location.pathname === routes.LandingPageRoute.to;
    }, [location]);
- 
+
    const navigationItems = isMarketingPage
 @@ -38,14 +35,33 @@
      return location.pathname.startsWith(routes.AdminRoute.to);
    }, [location]);
- 
+
 +  const resizeObserverRef = useRef<ResizeObserver | null>(null);
 +
    useEffect(() => {
@@ -51,5 +51,5 @@
 +      resizeObserverRef.current?.disconnect();
 +    };
    }, [location]);
- 
+
    return (

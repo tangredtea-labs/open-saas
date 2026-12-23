@@ -6,7 +6,7 @@ import {
   type SocialAuthConfig,
   type Spec,
   type UsernameAndPasswordConfig,
-} from "@wasp.sh/spec";
+} from "@wasp/spec";
 
 import { LoginPage } from "./LoginPage" with { type: "ref" };
 import { SignupPage } from "./SignupPage" with { type: "ref" };
@@ -30,7 +30,7 @@ import {
 const emailAuthMethod: EmailAuthConfig = {
   fromField: {
     name: "Open SaaS App",
-    email: "me@example.com",
+    email: process.env.APP_EMAIL_FROM || "me@example.com",
   },
   emailVerification: {
     clientRoute: "EmailVerificationRoute",

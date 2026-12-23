@@ -16,7 +16,8 @@ import {
   createStripeCheckoutSession,
   ensureStripeCustomer,
 } from "./checkoutUtils";
-import { stripeClient } from "./stripeClient";
+import { stripeApi } from "./stripeApi";
+import { fetchStripeSubscriptionState } from "./subscriptionState";
 import { stripeMiddlewareConfigFn, stripeWebhook } from "./webhook";
 
 export const stripePaymentProcessor: PaymentProcessor = {
@@ -27,15 +28,21 @@ export const stripePaymentProcessor: PaymentProcessor = {
     paymentPlan,
     prismaUserDelegate,
   }: CreateCheckoutSessionArgs) => {
-    const customer = await ensureStripeCustomer(userEmail);
-
-    await updateUserPaymentProcessorUserId(
-      { userId, paymentProcessorUserId: customer.id },
+    let customerId = await fetchUserPaymentProcessorUserId(
+      userId,
       prismaUserDelegate,
     );
+    if (!customerId) {
+      const customer = await ensureStripeCustomer(userId, userEmail);
+      customerId = customer.id;
+      await updateUserPaymentProcessorUserId(
+        { userId, paymentProcessorUserId: customerId },
+        prismaUserDelegate,
+      );
+    }
 
     const checkoutSession = await createStripeCheckoutSession({
-      customerId: customer.id,
+      customerId,
       priceId: getPaymentProcessorPlanId(paymentPlan),
       mode: paymentPlanEffectToStripeCheckoutSessionMode(paymentPlan.effect),
     });
@@ -48,6 +55,7 @@ export const stripePaymentProcessor: PaymentProcessor = {
 
     return {
       session: {
+        kind: "redirect",
         url: checkoutSession.url,
         id: checkoutSession.id,
       },
@@ -66,14 +74,14 @@ export const stripePaymentProcessor: PaymentProcessor = {
       return null;
     }
 
-    const billingPortalSession =
-      await stripeClient.billingPortal.sessions.create({
-        customer: paymentProcessorUserId,
-        return_url: CUSTOMER_PORTAL_RETURN_URL,
-      });
+    const billingPortalSession = await stripeApi.billingPortal.sessions.create({
+      customer: paymentProcessorUserId,
+      return_url: CUSTOMER_PORTAL_RETURN_URL,
+    });
 
     return billingPortalSession.url;
   },
+  fetchSubscriptionState: fetchStripeSubscriptionState,
   webhook: stripeWebhook,
   webhookMiddlewareConfigFn: stripeMiddlewareConfigFn,
   fetchTotalRevenue: async () => {
@@ -86,7 +94,7 @@ export const stripePaymentProcessor: PaymentProcessor = {
     let hasMore = true;
     while (hasMore) {
       const balanceTransactions =
-        await stripeClient.balanceTransactions.list(params);
+        await stripeApi.balanceTransactions.list(params);
 
       for (const transaction of balanceTransactions.data) {
         totalRevenue += transaction.amount;

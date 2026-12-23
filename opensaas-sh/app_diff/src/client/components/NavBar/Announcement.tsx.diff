@@ -3,7 +3,7 @@
 @@ -1,32 +1,33 @@
 -const ANNOUNCEMENT_URL = "https://github.com/wasp-lang/wasp";
 +const ANNOUNCEMENT_URL = "https://openvibe.sh/?utm_source=opensaas";
- 
+
  export function Announcement() {
 +
    return (

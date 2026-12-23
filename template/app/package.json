@@ -1,10 +1,18 @@
 {
   "name": "opensaas",
   "type": "module",
-  "workspaces": [
-    ".wasp/out/*",
-    ".wasp/out/sdk/wasp"
-  ],
+  "devEngines": {
+    "packageManager": {
+      "name": "npm"
+    }
+  },
+  "scripts": {
+    "build": "NODE_ENV=production wasp build",
+    "dev": "wasp start",
+    "preview": "wasp build start",
+    "test": "vitest run --config vitest.config.ts",
+    "wasp": "wasp"
+  },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.523.0",
     "@aws-sdk/s3-presigned-post": "^3.750.0",
@@ -13,6 +21,7 @@
     "@hookform/resolvers": "^5.1.1",
     "@lemonsqueezy/lemonsqueezy.js": "^3.2.0",
     "@polar-sh/sdk": "^0.34.3",
+    "@prisma/client": "6.19.3",
     "@radix-ui/react-accordion": "^1.2.11",
     "@radix-ui/react-avatar": "^1.1.10",
     "@radix-ui/react-checkbox": "^1.3.2",
@@ -27,36 +36,49 @@
     "@radix-ui/react-toast": "^1.2.14",
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/typography": "^0.5.19",
+    "@wasp/wasp": "0.27.0-rc.1",
     "apexcharts": "5.10.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "ky": "^2.0.0",
+    "lucia": "^3.0.1",
     "lucide-react": "^0.525.0",
+    "nodemailer": "^8.0.1",
     "openai": "^6.27.0",
+    "pg-boss": "^8.4.2",
     "prettier": "3.1.1",
     "prettier-plugin-tailwindcss": "^0.7.2",
     "react": "^19.2.1",
     "react-apexcharts": "2.1.0",
     "react-dom": "^19.2.1",
     "react-hook-form": "^7.60.0",
-    "react-router": "^8.0.1",
+    "react-router": "^8.5.3",
     "stripe": "18.1.0",
     "tailwind-merge": "^2.2.1",
     "tailwindcss": "^4.1.18",
     "tailwindcss-animate": "^1.0.7",
     "vanilla-cookieconsent": "^3.0.1",
-    "zod": "^4.3.6"
+    "wasp": "file:.wasp/out/sdk/wasp",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@faker-js/faker": "8.3.1",
     "@tailwindcss/vite": "^4.3.1",
     "@types/express": "^5.0.0",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.0.0",
+    "@types/nodemailer": "^8.0.0",
     "@types/react": "^19.2.7",
-    "@wasp.sh/spec": "file:.wasp/spec",
-    "prisma": "5.19.1",
+    "@types/react-dom": "^19.2.3",
+    "prisma": "6.19.3",
     "typescript": "6.0.3",
-    "vite": "^8.1.0",
+    "vite": "^8.4.0",
     "vitest": "^4.1.9"
+  },
+  "allowScripts": {
+    "prisma": true,
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "esbuild": true,
+    "fsevents": true
   }
 }

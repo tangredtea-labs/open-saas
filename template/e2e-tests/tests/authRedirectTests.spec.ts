@@ -20,7 +20,7 @@ test.afterAll(async () => {
 test.describe("auth redirect tests", () => {
   test("logged-in user visiting /login should redirect to /demo-app", async () => {
     // User is already logged in from beforeAll
-    await page.goto("/login");
+    await page.goto("/login", { waitUntil: "domcontentloaded" });
 
     // Should be redirected to /demo-app
     await page.waitForURL("**/demo-app", { timeout: 5000 });
@@ -29,7 +29,7 @@ test.describe("auth redirect tests", () => {
 
   test("logged-in user visiting /signup should redirect to /demo-app", async () => {
     // User is already logged in from beforeAll
-    await page.goto("/signup");
+    await page.goto("/signup", { waitUntil: "domcontentloaded" });
 
     // Should be redirected to /demo-app
     await page.waitForURL("**/demo-app", { timeout: 5000 });

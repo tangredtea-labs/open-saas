@@ -1,0 +1,11 @@
+--- template/app/src/admin/dashboards/users/UserRows/UserRow.tsx
++++ opensaas-sh/app/src/admin/dashboards/users/UserRows/UserRow.tsx
+@@ -33,7 +33,7 @@
+       </div>
+       <SubscriptionStatusLabel status={user.subscriptionStatus} />
+       <p className="text-muted-foreground truncate text-sm">
+-        {user.paymentProcessorUserId}
++        {user.stripeId}
+       </p>
+       <Switch
+         aria-label={

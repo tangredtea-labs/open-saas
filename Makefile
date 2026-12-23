@@ -20,4 +20,4 @@ help:
 	@printf '%s\n' \
 		'make preflight' \
 		'make package' \
-		'make release-check VERSION=wasp-v0.18-template'
+		'make release-check VERSION=wasp-v0.27-template'

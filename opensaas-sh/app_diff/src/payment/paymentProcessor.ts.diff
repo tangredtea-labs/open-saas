@@ -8,20 +8,22 @@
 +import type { StripeWebhook } from "wasp/server/api";
  import type { PaymentPlan } from "./plans";
  import { stripePaymentProcessor } from "./stripe/paymentProcessor";
- 
-@@ -25,15 +25,9 @@
-   fetchCustomerPortalUrl: (
+ import type { FetchSubscriptionState } from "./subscription";
+@@ -37,17 +37,9 @@
      args: FetchCustomerPortalUrlArgs,
    ) => Promise<string | null>;
+   fetchSubscriptionState: FetchSubscriptionState;
 -  webhook: PaymentsWebhook;
 +  webhook: StripeWebhook;
    webhookMiddlewareConfigFn: MiddlewareConfigFn;
    fetchTotalRevenue: () => Promise<number>;
  }
- 
+
 -/**
 - * Choose which payment processor you'd like to use, then delete the
 - * other payment processor code that you're not using  from `/src/payment`
+- *
+- * Make sure to choose the same payment processor in `src/payment/paymentProcessorClient.ts`.
 - */
  export const paymentProcessor: PaymentProcessor = stripePaymentProcessor;
 -// export const paymentProcessor: PaymentProcessor = lemonSqueezyPaymentProcessor;

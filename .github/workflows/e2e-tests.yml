@@ -9,86 +9,51 @@ on:
 
 env:
   WASP_TELEMETRY_DISABLE: 1
-  # Keep CI aligned with template/app/main.wasp.ts. A newer CLI refuses to run
-  # projects whose declared Wasp version does not match.
-  WASP_VERSION: 0.25.0
+  E2E_ADMIN_EMAIL: admin-${{ github.run_id }}@example.com
+  ADMIN_EMAILS: admin-${{ github.run_id }}@example.com
+  DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/open_saas_test
 
 jobs:
   test:
     runs-on: ubuntu-latest
-
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: open_saas_test
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - name: Checkout the repo
-        uses: actions/checkout@v6
-
-      - name: Setup Node.js
-        id: setup-node
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: "24.14.1"
-
-      - name: Docker setup
-        uses: docker/setup-buildx-action@v4
-
-      - name: Install Wasp ${{ env.WASP_VERSION }}
-        if: env.WASP_VERSION != 'main'
-        run: npm i -g @wasp.sh/wasp-cli@${{ env.WASP_VERSION }}
-
-      - name: Cache global node modules
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: node-modules-${{ runner.os }}-${{ hashFiles('template/app/package-lock.json') }}-${{ hashFiles('template/e2e-tests/package-lock.json') }}-wasp${{ env.WASP_VERSION }}-node${{ steps.setup-node.outputs.node-version }}
-          restore-keys: |
-            node-modules-${{ runner.os }}-
-
-      # In order for the app to run in the dev mode we need to set the required env vars even if
-      # they aren't actually used by the app. This step sets mock env vars in order to pass the
-      # validation steps so the app can run in the CI environment. For env vars that are actually
-      # used in tests and therefore need real values, we set them in the GitHub secrets settings and
-      # access them in a step below.
-      - name: Prepare the template for tests
-        working-directory: ./template
+          node-version-file: .nvmrc
+      - name: Build and verify the template using its pinned local Wasp CLI
+        working-directory: template/app
         run: |
-          cd app
-          cp .env.server.example .env.server && cp .env.client.example .env.client
-          wasp install
-
-      - name: "Install Node.js dependencies for Playwright tests"
-        if: steps.cache-e2e-tests.outputs.cache-hit != 'true'
-        working-directory: ./template
+          cp .env.server.example .env.server
+          cp .env.client.example .env.client
+          npm install
+          npm run build
+          REACT_APP_API_URL=http://localhost:3001 npx vite build
+          npx prisma db push --schema .wasp/out/db/schema.prisma --skip-generate
+          npm test
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f tests/legacy-upgrade.sql
+      - name: Install browser tests
+        working-directory: template/e2e-tests
         run: |
-          cd e2e-tests
           npm ci
-
-      - name: "Store Playwright's Version"
-        working-directory: ./template
-        run: |
-          cd e2e-tests
-          PLAYWRIGHT_VERSION=$(npm ls @playwright/test | grep @playwright | sed 's/.*@//')
-          echo "Playwright's Version: $PLAYWRIGHT_VERSION"
-          echo "PLAYWRIGHT_VERSION=$PLAYWRIGHT_VERSION" >> $GITHUB_ENV
-
-      - name: "Cache Playwright Browsers for Playwright's Version"
-        id: cache-playwright-browsers
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ env.PLAYWRIGHT_VERSION }}-${{ runner.os }}
-
-      - name: "Set up Playwright"
-        if: steps.cache-playwright-browsers.outputs.cache-hit != 'true'
-        working-directory: ./template
-        run: |
-          cd e2e-tests
-          npx playwright install --with-deps
+          npx playwright install --with-deps chromium
 
       - name: Detect credentialed E2E availability
         id: credentials
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
           STRIPE_API_KEY: ${{ secrets.STRIPE_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           PAYMENTS_HOBBY_SUBSCRIPTION_PLAN_ID: ${{ secrets.STRIPE_HOBBY_SUBSCRIPTION_PRICE_ID }}
           PAYMENTS_PRO_SUBSCRIPTION_PLAN_ID: ${{ secrets.STRIPE_PRO_SUBSCRIPTION_PRICE_ID }}
           PAYMENTS_CREDITS_10_PLAN_ID: ${{ secrets.STRIPE_CREDITS_PRICE_ID }}
@@ -96,7 +61,6 @@ jobs:
           required=(
             OPENAI_API_KEY
             STRIPE_API_KEY
-            STRIPE_WEBHOOK_SECRET
             PAYMENTS_HOBBY_SUBSCRIPTION_PLAN_ID
             PAYMENTS_PRO_SUBSCRIPTION_PLAN_ID
             PAYMENTS_CREDITS_10_PLAN_ID
@@ -127,7 +91,13 @@ jobs:
           STRIPE_DEVICE_NAME: ${{ secrets.STRIPE_DEVICE_NAME }}
           STRIPE_API_KEY: ${{ secrets.STRIPE_KEY }}
         run: |
-          stripe listen --api-key "$STRIPE_API_KEY" --forward-to localhost:3001/payments-webhook &
+          set -euo pipefail
+          [[ "$STRIPE_API_KEY" == sk_test_* || "$STRIPE_API_KEY" == rk_test_* ]] || exit 1
+          secret=$(stripe listen --api-key "$STRIPE_API_KEY" --print-secret)
+          [[ "$secret" =~ ^whsec_[[:alnum:]]+$ ]] || exit 1
+          echo "::add-mask::$secret"
+          echo "STRIPE_WEBHOOK_SECRET=$secret" >> "$GITHUB_ENV"
+          stripe listen --api-key "$STRIPE_API_KEY" --events invoice.paid,customer.subscription.updated,customer.subscription.deleted --forward-to localhost:3001/payments-webhook &
 
       - name: "Run full Playwright tests"
         if: steps.credentials.outputs.full_e2e == '1'
@@ -135,8 +105,8 @@ jobs:
           # The e2e tests are testing parts of the app that need certain env vars, so we need to access them here.
           # These secretes can be set in your GitHub repo settings, e.g. https://github.com/<account>/<repo>/settings/secrets/actions
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
           STRIPE_API_KEY: ${{ secrets.STRIPE_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           PAYMENTS_HOBBY_SUBSCRIPTION_PLAN_ID: ${{ secrets.STRIPE_HOBBY_SUBSCRIPTION_PRICE_ID }}
           PAYMENTS_PRO_SUBSCRIPTION_PLAN_ID: ${{ secrets.STRIPE_PRO_SUBSCRIPTION_PRICE_ID }}
           PAYMENTS_CREDITS_10_PLAN_ID: ${{ secrets.STRIPE_CREDITS_PRICE_ID }}
@@ -156,4 +126,4 @@ jobs:
         working-directory: ./template
         run: |
           cd e2e-tests
-          npx playwright test tests/authRedirectTests.spec.ts tests/landingPageTests.spec.ts
+          npx playwright test tests/authRedirectTests.spec.ts tests/landingPageTests.spec.ts tests/adminUsers.spec.ts

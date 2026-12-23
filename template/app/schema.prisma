@@ -16,9 +16,12 @@ model User {
   isAdmin                   Boolean         @default(false)
 
   paymentProcessorUserId    String?         @unique
-  lemonSqueezyCustomerPortalUrl String?     // You can delete this if you're not using Lemon Squeezy as your payments processor.
-  subscriptionStatus        String?         // 'active', 'cancel_at_period_end', 'past_due', 'deleted'
+  // Preserve the legacy column during upgrades. Never serve stored signed URLs.
+  lemonSqueezyCustomerPortalUrl String? @ignore
+  subscriptionStatus        String?         // 'active', 'trialing', 'past_due', 'paused', 'canceled'
   subscriptionPlan          String?         // 'hobby', 'pro'
+  currentPeriodEnd          DateTime?
+  cancelAtPeriodEnd         Boolean         @default(false)
   datePaid                  DateTime?
   credits                   Int             @default(3)
 
@@ -26,6 +29,14 @@ model User {
   contactFormMessages       ContactFormMessage[]
   tasks                     Task[]
   files                     File[]
+}
+
+model ProcessedWebhookEvent {
+  id                        String          @id @default(uuid())
+  createdAt                 DateTime        @default(now())
+
+  paymentProcessorEventId   String          @unique // The payment processor's event id, e.g. `evt_...` for Stripe.
+  eventType                 String                  // The payment processor's event type, e.g. `invoice.paid`.
 }
 
 model GptResponse {
